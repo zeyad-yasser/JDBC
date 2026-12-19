@@ -1,17 +1,20 @@
 package com.sumerge.jdbc.zjdbc_task.jdbc_task_course.controllers;
 
-import com.sumerge.jdbc.zjdbc_task.jdbc_task_course.model.Course;
-import com.sumerge.jdbc.zjdbc_task.jdbc_task_course.model.CourseDTO;
-import com.sumerge.jdbc.zjdbc_task.jdbc_task_course.service.CourseServiceImpl;
+import com.sumerge.jdbc.zjdbc_task.jdbc_task_course.model.CourseRequestDTO;
+import com.sumerge.jdbc.zjdbc_task.jdbc_task_course.model.CourseResponseDTO;
+import com.sumerge.jdbc.zjdbc_task.jdbc_task_course.service.CourseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,12 +22,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/courses")
 @Tag(name = "Courses", description = "Course management endpoints")
+@Validated
 public class CourseController {
 
-    private final CourseServiceImpl courseService;
+    private final CourseService courseService;
 
     @Autowired
-    public CourseController(CourseServiceImpl courseService) {
+    public CourseController(CourseService courseService) {
         this.courseService = courseService;
     }
 
@@ -33,9 +37,10 @@ public class CourseController {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved recommended courses"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
+    // ResponseDTO
     @GetMapping("/discover")
-    public ResponseEntity<List<Course>> discoverCourses() {
-        List<Course> recommendedCourses = courseService.getRecommendedCourses();
+    public ResponseEntity<List<CourseResponseDTO>> discoverCourses() {
+        List<CourseResponseDTO> recommendedCourses = courseService.getRecommendedCourses();
         return ResponseEntity.ok(recommendedCourses);
     }
 
@@ -44,10 +49,11 @@ public class CourseController {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved course"),
             @ApiResponse(responseCode = "404", description = "Course not found")
     })
+   //ResponseDTO
     @GetMapping("/{id}")
-    public ResponseEntity<CourseDTO> viewCourse(@PathVariable int id) {
-        CourseDTO courseDTO = courseService.getCourseDTO(id);
-        return ResponseEntity.ok(courseDTO);
+    public ResponseEntity<CourseResponseDTO> viewCourse(@PathVariable int id) {
+        CourseResponseDTO courseResponseDTO = courseService.getCourseDTO(id);
+        return ResponseEntity.ok(courseResponseDTO);
     }
 
     @Operation(summary = "Add a new course", description = "Creates a new course with the provided details")
@@ -62,8 +68,8 @@ public class CourseController {
     }*/
 
     @PostMapping
-    public ResponseEntity<CourseDTO> addCourse(@Valid @RequestBody CourseDTO courseDTO) {
-        CourseDTO saved = courseService.addCourse(courseDTO);
+    public ResponseEntity<CourseResponseDTO> addCourse(@Valid @RequestBody CourseRequestDTO courseRequestDTO) {
+        CourseResponseDTO saved = courseService.addCourse(courseRequestDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
@@ -74,9 +80,9 @@ public class CourseController {
             @ApiResponse(responseCode = "404", description = "Course not found")
     })
     @PutMapping("/{id}")
-    public ResponseEntity<Void> updateCourse(@PathVariable int id, @Valid @RequestBody CourseDTO courseDTO) {
-        courseService.updateCourse(id, courseDTO);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<CourseResponseDTO> updateCourse(@Valid @PathVariable int id, @Valid @RequestBody CourseRequestDTO courseRequestDTO) {
+        courseService.updateCourse(id, courseRequestDTO);
+        return ResponseEntity.ok().body(courseService.getCourseDTO(id));
     }
 
     @Operation(summary = "Delete a course", description = "Deletes the course with the given ID")
@@ -95,10 +101,10 @@ public class CourseController {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved courses")
     })
     @GetMapping
-    public ResponseEntity<Page<CourseDTO>> getCourses(
+    public ResponseEntity<Page<CourseResponseDTO>> getCourses(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Page<CourseDTO> courseDTOs = courseService.getCoursesDTOPaginated(page, size);
+        Page<CourseResponseDTO> courseDTOs = courseService.getCoursesDTOPaginated(page, size);
         return ResponseEntity.ok(courseDTOs);
     }
 
@@ -106,10 +112,10 @@ public class CourseController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved courses")
     })
-    @GetMapping("/by-author")
-    public ResponseEntity<List<CourseDTO>> getCoursesByAuthorEmail(@RequestParam String email) {
-        List<CourseDTO> courseDTOs = courseService.getCoursesDTOByAuthorEmail(email);
-        return ResponseEntity.ok(courseDTOs);
+    @GetMapping("/author")
+    public ResponseEntity<List<CourseResponseDTO>> getCoursesByAuthorEmail( @RequestParam @NotBlank @Email String email) {
+        List<CourseResponseDTO> courseResponseDTOS = courseService.getCoursesDTOByAuthorEmail(email);
+        return ResponseEntity.ok(courseResponseDTOS);
     }
 
 
